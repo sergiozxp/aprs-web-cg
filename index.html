@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- APRS Web CG. Versión web modificada a partir de APRSdroid, (C) 2009-2025 Georg Lukas (DO1GL).
+     Licencia GPL v2 o posterior; ver LICENSE. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APRS Web CG</title>
+<meta name="claude:search" content="Cliente APRS para radioaficionados, con pantallas al estilo de APRSdroid: Hub de estaciones cercanas, registro de paquetes, mapa, mensajes con ACK y preferencias. Aquí usa datos de ejemplo y no transmite. Fondo negro con texto monoespaciado.">
+<link rel="stylesheet" href="aprsweb/leaflet/leaflet.css">
+<link rel="stylesheet" href="aprsweb/style.css">
+</head>
+<body>
+<header>
+  <button id="atras" class="ico" aria-label="Volver" hidden><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+  <div id="titulo"><h1>Hub</h1><small id="estado">Detenido</small></div>
+  <nav aria-label="Pantallas">
+    <a href="#hub" class="ico" aria-label="Hub" title="Hub"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.1M4 12h.1M4 18h.1"/></svg></a>
+    <a href="#registro" class="ico" aria-label="Registro" title="Registro"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4"/></svg></a>
+    <a href="#mapa" class="ico" aria-label="Mapa" title="Mapa"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></a>
+    <a href="#mensajes" class="ico" aria-label="Mensajes" title="Mensajes"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg><b id="nuevos" hidden></b></a>
+  </nav>
+  <button id="menu" class="ico" aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M12 5h.1M12 12h.1M12 19h.1" stroke-width="3.5"/></svg></button>
+</header>
+<p id="aviso" hidden></p>
+<main>
+  <section id="panel"><div id="vista"></div><form id="escribir" hidden><input id="texto" maxlength="67" autocomplete="off" aria-label="Texto del mensaje" placeholder="Texto del mensaje"><button>Enviar</button></form><div id="pie"></div></section>
+  <div id="caja"><section id="mapa" aria-label="Mapa de estaciones"></section><div id="cruz" aria-hidden="true"></div><div id="elige"><span id="centro"></span><button id="eligeNo">Cancelar</button><button id="eligeOk">Guardar la posición</button></div></div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="aprsweb/leaflet/leaflet.js"></script>
+<script src="aprsweb/tierra.js"></script>
+<script src="aprsweb/aprs.js"></script>
+<script src="aprsweb/baliza.js"></script>
+<script src="aprsweb/enlace-demo.js"></script>
+<script src="aprsweb/enlace-servidor.js"></script>
+<script src="aprsweb/ax25.js"></script>
+<script src="aprsweb/enlace-kiss.js"></script>
+<script src="aprsweb/app.js"></script>
+</body>
+</html>

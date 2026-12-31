@@ -1,0 +1,20 @@
+# Cambios
+
+## 5.1 (2026-12-31)
+- El comentario de las estaciones Mic-E ya no muestra el código del equipo, como el `_3` del FT5D.
+- Enlace al código fuente en "Acerca de".
+
+## 5.0 (2026-12-31)
+- Radio por TNC KISS, USB o Bluetooth SPP. Probado con una DM-32UV y un FT5D.
+
+## 4.0 (2026-12-31)
+- Baliza automática, GPS periódico, SmartBeaconing, posición en el mapa y precisión reducida.
+
+## 3.1 (2026-12-31)
+- La recepción es automática; el seguimiento parte detenido.
+
+## 3.0 (2026-12-31)
+- Mensajes con ACK y posición por APRS-IS, con conexión propia por usuario.
+
+## 1.0 (2026-12-31)
+- Recepción real desde un colector APRS-IS.

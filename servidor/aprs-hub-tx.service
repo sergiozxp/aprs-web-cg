@@ -1,0 +1,20 @@
+[Unit]
+Description=Transmision APRS-IS de APRS Web CG
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/python3 /opt/aprs-hub/hub_tx.py
+Environment=HUB_TX_PORT=18099 HUB_RESERVADOS=XQ2CG-15
+LogsDirectory=aprs-hub
+LogsDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+MemoryMax=150M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

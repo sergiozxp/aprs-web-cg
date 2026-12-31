@@ -1,0 +1,1 @@
+# Un indicativo (con o sin SSID) o una IP por línea. Se aplica al momento, sin reiniciar.

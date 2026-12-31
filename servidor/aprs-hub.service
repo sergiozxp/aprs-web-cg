@@ -1,0 +1,18 @@
+[Unit]
+Description=API de recepcion de APRS Web CG (solo lectura)
+After=network.target
+
+[Service]
+# Usar el mismo User= que aprs-map.service
+User=CAMBIAR
+ExecStart=/usr/bin/python3 /opt/aprs-hub/hub_api.py
+Environment=APRS_DB=/opt/aprs-map/data/aprs.db HUB_PORT=18098
+Restart=on-failure
+RestartSec=5
+MemoryMax=150M
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
