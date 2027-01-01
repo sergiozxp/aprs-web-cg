@@ -1,5 +1,8 @@
 # Cambios
 
+## 6.1 (2027-01-01)
+- La barra superior muestra el nombre junto a cada icono. En pantallas angostas quedan solo los iconos.
+
 ## 6.0 (2027-01-01)
 - Avisos de mensajes: sonido, notificación del sistema si estás en otra ventana o pestaña, y cantidad de conversaciones sin leer en el título.
 - Filtro de paquetes con la sintaxis de APRS-IS: `r a m p b o t d e g u`, con `-` para excluir. Se suma a las estaciones cercanas. Con radio 0 queda solo el filtro. Requiere el `hub_api.py` nuevo.

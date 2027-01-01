@@ -98,3 +98,12 @@ dialog textarea{font:13px/1.4 var(--mono)}
 .ay { border-collapse: collapse; margin: .5em 0; font-size: .9em; }
 .ay td { padding: 3px 10px 3px 0; vertical-align: top; }
 .ay td:first-child { font-family: monospace; white-space: nowrap; color: #80cbc4; }
+
+/* Nombres junto a los iconos, cuando hay espacio */
+.ico span { display: none; }
+@media (min-width: 760px) {
+  nav .ico, #menu { width: auto; display: flex; align-items: center; gap: 8px; padding: 0 14px; font: inherit; font-size: 15px; text-decoration: none; }
+  nav .ico span, #menu span { display: inline; }
+  #nuevos { position: static; padding: 0 5px; }
+  #nuevos[hidden] { display: none; }
+}
