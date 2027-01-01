@@ -1,5 +1,9 @@
 # Cambios
 
+## 5.3 (2026-12-31)
+- Probada la Lanchonlh HG-UV98 por Bluetooth SPP: posición, mensajes y ACK con un FT5D. Guía en `docs/HG-UV98.md`.
+- El código del equipo Mic-E (`_3`) también se quita cuando la trama trae bytes de control al final.
+
 ## 5.2 (2026-12-31)
 - La ventana «Enviar un mensaje a…» indica dónde se escribe el texto, y el cursor queda listo en ese campo.
 

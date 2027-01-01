@@ -20,7 +20,7 @@ No funciona como iGate: lo recibido por radio no se reenvía a Internet.
 | Equipo | Conexión | Estado |
 |---|---|---|
 | Baofeng DM-32UV con firmware basado en RadioFoundry | USB, CH340, 115200 | Probado: posición, mensajes y ACK con un Yaesu FT5D |
-| Lanchonlh HG-UV98 | Bluetooth SPP | Pendiente de prueba |
+| Lanchonlh HG-UV98 | Bluetooth SPP | Probado: posición, mensajes y ACK con un Yaesu FT5D. [Guía](docs/HG-UV98.md) |
 | Otros TNC KISS | USB o Bluetooth SPP | Deberían funcionar; se agradecen informes |
 
 La radio necesita Web Serial: Chrome o Edge en el PC. Los TNC que solo tienen Bluetooth de baja energía (BLE) aún no están incluidos.

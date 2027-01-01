@@ -9,6 +9,7 @@ for (const [l, lat, lon, sim, com] of [
   ['PY4EI-12>APDR16,TCPIP*:=2222.12S/04556.00W>046/059/A=002999 ALAN / TRACKER', -22.36867, -45.93333, '/>', 'ALAN / TRACKER'],
   ['CR7BQX-7>APRDF3,WIDE1-1:=/:/{kLAP=[  C/A=000236DM32UV - TESTE', 40.21744, -8.45566, '/[', 'DM32UV - TESTE'],
   ['HP1MRA-9>P8UX0Y,WIDE2-2:`k<0l"\x1fk/`"4>}145.175MHz SIST_%', 8.96817, -79.53667, '/k', '145.175MHz SIST'],
+  ['HP1MRA-9>P8UX0Y,WIDE2-2:`k<0l"\x1fk/`"4>}sergio movil yaesu ft5d_3\r\0', 8.96817, -79.53667, '/k', 'sergio movil yaesu ft5d'],
   ['SRC>APRS:;LEADER   *092345z4903.50N/07201.75W>088/036Obj', 49.05833, -72.02917, '/>', 'Obj'],
   ['SRC>APRS:)AID #2!4903.50N/07201.75WA', 49.05833, -72.02917, '/A', '']
 ]) { const p = APRS.leer(l); cerca(p.lat, lat); cerca(p.lon, lon); assert.equal(p.simbolo, sim); assert.equal(p.comentario, com); }

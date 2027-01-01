@@ -51,7 +51,8 @@ const APRS = {
     if (!(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180)) return p;
     p.vel = Math.round(v * 1.852); p.rumbo = r; p.simbolo = s[8] + s[7]; p.tipo = 'posicion'; p.msg = true;
     // Fuera el código de equipo: "_3" es un FT5D, "=" o "^" un Kenwood, "|3" un TinyTrak
-    let c = s.slice(9).trimEnd(); const t = c[0];
+    let c = s.slice(9).replace(/[\x00-\x20\x7f]+$/, ''); // algunos TNC agregan bytes de control al final
+    const t = c[0];
     if (/[`'>\]]/.test(t)) { c = c.slice(1); c = t === '`' ? c.replace(/_[ -~]?$/, '') : t === "'" ? c.replace(/\|[34]$/, '') : c.replace(/[=^&]$/, ''); }
     return APRS._com(p, c.replace(/^.{3}\}/, ''));
   },
