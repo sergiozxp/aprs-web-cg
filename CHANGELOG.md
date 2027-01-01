@@ -1,5 +1,8 @@
 # Cambios
 
+## 6.2 (2027-01-01)
+- En teléfonos, un aviso que aparece una sola vez: la página está pensada para PC y necesita Internet; en terreno o sin conexión conviene APRSdroid.
+
 ## 6.1 (2027-01-01)
 - La barra superior muestra el nombre junto a cada icono. En pantallas angostas quedan solo los iconos.
 

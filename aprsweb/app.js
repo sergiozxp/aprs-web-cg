@@ -366,7 +366,7 @@ $('menu').onclick = () => lista('Opciones', [
   ['Exportar logs', () => { const t = posts.map(p => new Date(p.ts).toISOString() + '\t' + p.texto).join('\n'); dialogo('Exportar logs', `<div class="t"><textarea id="exp" rows="10" readonly aria-label="Registro">${esc(t)}</textarea></div>`, [['Cerrar'], ['Copiar', () => { navigator.clipboard?.writeText(t).then(() => toast('Copiado'), () => { $('exp')?.select(); toast('Selecciona y copia el texto'); }); return false; }]]); }],
   ['Limpiar el registro', () => dialogo('Limpiar el registro', '<p class="t">Se borran los paquetes guardados en esta sesión.</p>', [['Cancelar'], ['Limpiar', () => { posts = []; pintar(); }]])],
   ['Preferencias', () => ir('preferencias')], ['Acerca de', acerca]]);
-function acerca() { dialogo('Acerca de APRS Web CG', `<div class="t"><p>Cliente APRS para la web, basado en <a href="https://aprsdroid.org" target="_blank" rel="noopener">APRSdroid</a>. Es una versión modificada y no oficial.</p><p>Versión 6.1. <a href="https://github.com/sergiozxp/aprs-web-cg" target="_blank" rel="noopener">Código fuente en GitHub</a>.</p><p>APRSdroid: Copyright © 2009-2025 Georg Lukas (DO1GL).</p><p>Software libre bajo la <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL v2</a> o posterior, sin ninguna garantía.</p><p>APRS® es marca registrada de Bob Bruninga (WB4APR). Mapa © OpenStreetMap. Contorno de Natural Earth.</p><p>Solo para radioaficionados con licencia.</p></div>`); }
+function acerca() { dialogo('Acerca de APRS Web CG', `<div class="t"><p>Cliente APRS para la web, basado en <a href="https://aprsdroid.org" target="_blank" rel="noopener">APRSdroid</a>. Es una versión modificada y no oficial.</p><p>Versión 6.2. <a href="https://github.com/sergiozxp/aprs-web-cg" target="_blank" rel="noopener">Código fuente en GitHub</a>.</p><p>APRSdroid: Copyright © 2009-2025 Georg Lukas (DO1GL).</p><p>Software libre bajo la <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL v2</a> o posterior, sin ninguna garantía.</p><p>APRS® es marca registrada de Bob Bruninga (WB4APR). Mapa © OpenStreetMap. Contorno de Natural Earth.</p><p>Solo para radioaficionados con licencia.</p></div>`); }
 
 /* ---------- Preferencias ---------- */
 const si = (re, msg) => v => re.test(v) ? '' : msg, rango = (a, b, msg) => v => v !== '' && +v >= a && +v <= b ? '' : msg;
@@ -452,6 +452,16 @@ function bienvenida() {
     pref.indicativo = i; pref.ssid = $('b2').value; guardar(); guardarClave(c); reconectar(); pintar(); if (c) toast('Listo. Pulsa Iniciar el seguimiento para transmitir'); setTimeout(ocupado, 300); }]]);
   dlg.addEventListener('close', guardar, { once: true });
 }
+// En un teléfono, una sola vez: para qué sirve esta página y cuándo conviene APRSdroid
+function avisoMovil(luego) {
+  if (DEMO || !matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) >= 600) return false;
+  try { if (localStorage.getItem('aprsweb-movil')) return false; } catch {}
+  const android = /Android/i.test(navigator.userAgent);
+  dialogo('Estás en un teléfono', `<div class="t"><p>APRS Web CG está pensado para PC y necesita Internet. Aquí puedes ver estaciones, enviar mensajes y tu posición mientras la página esté abierta.</p><p>Para conectar una radio, usa Chrome o Edge en un PC. Para usar APRS en terreno o sin Internet, te recomendamos APRSdroid${android ? '' : ', disponible para Android'}.</p></div>`,
+    android ? [['Entendido'], ['Ver APRSdroid', () => { window.open('https://aprsdroid.org', '_blank', 'noopener'); }]] : [['Entendido']]);
+  dlg.addEventListener('close', () => { try { localStorage.setItem('aprsweb-movil', '1'); } catch {} setTimeout(luego); }, { once: true });
+  return true;
+}
 function elegirSimbolo() {
   let s = pref.simbolo, pag = s[0] === '/' ? 0 : 1;
   const g = () => { dlg.querySelector('.grilla').innerHTML = Array.from({ length: 94 }, (_, i) => { const c = (pag ? (s[0] === '/' ? '\\' : s[0]) : '/') + String.fromCharCode(33 + i); return `<button type="button" data-s="${esc(c)}" aria-label="Símbolo ${esc(c)}" aria-pressed="${c === s}">${simbolo(c)}</button>`; }).join(''); $('sup').parentElement.hidden = !pag; };
@@ -498,5 +508,6 @@ msgs.sort((a, b) => a.ts - b.ts); leidos['DEMO2-1'] = leidos['DEMO6-7'] = t0;
 }
 addEventListener('pagehide', () => { if (!DEMO) enlace?.cerrar(); });
 addEventListener('pageshow', e => { if (e.persisted && !DEMO) location.reload(); });
-recibir(); ruta(); if (primera) bienvenida(); else ocupado();
+const empezar = () => primera ? bienvenida() : ocupado();
+recibir(); ruta(); if (!avisoMovil(empezar)) empezar();
 }
