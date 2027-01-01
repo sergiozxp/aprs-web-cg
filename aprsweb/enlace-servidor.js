@@ -22,18 +22,18 @@ class EnlaceServidor {
     return j;
   }
   async _ciclo() {
-    const z = { lat: this.p.lat, lon: this.p.lon, radio: this.p.radio }; let espera = 5000;
+    const z = { lat: this.p.lat, lon: this.p.lon, radio: this.p.radio, base: this.p.indicativo }; if (this.p.filtro) z.filtro = this.p.filtro; let espera = 5000;
     try {
       if (!this.desde) {
         const e = await this._pedir('estaciones', { ...z, minutos: this.p.edad });
         if (!this.vivo) return;
         e.estaciones.reverse().forEach(x => this.alEstacion(x)); // de la más antigua a la más nueva
       }
-      const d = await this._pedir('paquetes', { ...z, desde: this.desde, base: this.p.indicativo });
+      const d = await this._pedir('paquetes', { ...z, desde: this.desde });
       if (!this.vivo) return;
       if (d.hueco) { this.desde = 0; espera = 100; } // la pestaña durmió mucho: recargar estaciones
       else { d.paquetes.forEach(x => this.alPaquete(x)); this.desde = d.ultimo; }
-      if (!this.ok) { this.ok = true; this.alEstado(true, 'Conectado. Recibiendo en ' + this.p.radio + ' km a la redonda.'); }
+      if (!this.ok) { this.ok = true; this.alEstado(true, 'Conectado. Recibiendo ' + (+this.p.radio ? `en ${this.p.radio} km a la redonda` : 'solo lo que pide el filtro') + (this.p.filtro ? '. Filtro: ' + this.p.filtro : '') + '.'); }
       if (document.hidden) espera = 30000;
     } catch (e) {
       if (!this.vivo) return;
@@ -79,7 +79,7 @@ class EnlaceServidor {
   mover(lat, lon) {
     const o = this.origen ||= { lat: +this.p.lat, lon: +this.p.lon };
     this.p.lat = lat.toFixed(4); this.p.lon = lon.toFixed(4);
-    if (APRS.distancia(o.lat, o.lon, lat, lon)[0] > this.p.radio / 3) { this.origen = { lat, lon }; this.desde = 0; }
+    if (APRS.distancia(o.lat, o.lon, lat, lon)[0] > (+this.p.radio || 300) / 3) { this.origen = { lat, lon }; this.desde = 0; }
   }
   // Devuelve la línea transmitida. El servidor pone el remitente y la ruta.
   async enviar(linea) { if (!this.transmite) throw new Error('Transmisión no disponible'); return (await this._post('enviar', { info: linea.slice(linea.indexOf(':') + 1) })).linea; }

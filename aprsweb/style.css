@@ -94,3 +94,7 @@ dialog textarea{font:13px/1.4 var(--mono)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:599px){body.sub nav{display:none}}
 .lejos .est:not(.sel)>span{display:none}
+
+.ay { border-collapse: collapse; margin: .5em 0; font-size: .9em; }
+.ay td { padding: 3px 10px 3px 0; vertical-align: top; }
+.ay td:first-child { font-family: monospace; white-space: nowrap; color: #80cbc4; }

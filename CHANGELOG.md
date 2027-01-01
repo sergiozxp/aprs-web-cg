@@ -1,5 +1,10 @@
 # Cambios
 
+## 6.0 (2027-01-01)
+- Avisos de mensajes: sonido, notificación del sistema si estás en otra ventana o pestaña, y cantidad de conversaciones sin leer en el título.
+- Filtro de paquetes con la sintaxis de APRS-IS: `r a m p b o t d e g u`, con `-` para excluir. Se suma a las estaciones cercanas. Con radio 0 queda solo el filtro. Requiere el `hub_api.py` nuevo.
+- `pruebas/filtro.py`.
+
 ## 5.3 (2026-12-31)
 - Probada la Lanchonlh HG-UV98 por Bluetooth SPP: posición, mensajes y ACK con un FT5D. Guía en `docs/HG-UV98.md`.
 - El código del equipo Mic-E (`_3`) también se quita cuando la trama trae bytes de control al final.

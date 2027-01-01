@@ -14,7 +14,7 @@ const queFalta = () => RADIO() ? 'Primero escribe tu indicativo en Preferencias.
 const BASE = { indicativo: DEMO ? 'XQ2CG' : '', ssid: '10', simbolo: '/-', comentario: 'APRS Web CG', frecuencia: '',
   proto: 'aprsis', servidor: 'soam.aprs2.net:14580', radio: '300', filtro: '', ruta: 'WIDE1-1,WIDE2-1', baudios: '115200', puerto: null, registroCon: true,
   fuente: 'manual', lat: '-29.953', lon: '-71.339', posOk: false, auto: false, intervalo: '10', distancia: '0', ambiguedad: '0', envVel: true, envAlt: true, pantalla: true,
-  sbRapida: '100', sbRitmoRapido: '60', sbLenta: '5', sbRitmoLento: '1200', sbTiempoGiro: '15', sbGiroMin: '10', sbPendiente: '240', edad: '120', objetos: true };
+  sbRapida: '100', sbRitmoRapido: '60', sbLenta: '5', sbRitmoLento: '1200', sbTiempoGiro: '15', sbGiroMin: '10', sbPendiente: '240', edad: '120', objetos: true, sonido: true, notifica: false };
 let pref = { ...BASE }, clave = '', primera = !DEMO;
 try { const g = localStorage.getItem('aprsweb'); if (g) { const o = JSON.parse(g); if (o.puerto === undefined) delete o.ruta; Object.assign(pref, o); primera = false; } if (!DEMO) clave = localStorage.getItem('aprsweb-clave') || ''; } catch {}
 const guardarClave = v => { clave = v; try { v ? localStorage.setItem('aprsweb-clave', v) : localStorage.removeItem('aprsweb-clave'); } catch {} };
@@ -65,13 +65,45 @@ function mensaje(p, ts) {
   if (!mio && (p.para.split('-')[0].toUpperCase() !== pref.indicativo || p.de === yo())) return;
   if (!msgs.some(m => m.tipo === M.ENTRA && m.call === p.de && m.num === p.num && m.texto === p.texto && ts - m.ts < 30 * MIN)) {
     msgs.push({ ts, call: p.de, num: p.num, tipo: M.ENTRA, texto: p.texto });
-    if (vista.n === 'chat' && vista.a === p.de) leidos[p.de] = ts; else if (listo || enlace?.radio) toast('Mensaje de ' + p.de);
+    if (vista.n === 'chat' && vista.a === p.de && !document.hidden) leidos[p.de] = ts; else if (listo || enlace?.radio) toast('Mensaje de ' + p.de);
+    if (listo || enlace?.radio) avisar(p.de, p.texto);
+    contar();
   }
   guardarMsgs();
   if (!mio || !p.num || !enlace?.transmite) return;
   const k = p.de + p.num; if (enlace.radio && Date.now() - (acks.get(k) || 0) < 15000) return; // copias del mismo envío por varios digipeaters
   acks.set(k, Date.now()); enviar(APRS.mensaje(yo(), pref.ruta, p.de, 'ack' + p.num)); // siempre ACK, también a repetidos
 }
+
+/* ---------- Avisos de mensajes ---------- */
+let audio = null;
+// El navegador solo deja sonar después de un clic o una tecla en la página
+const despertar = () => { try { audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch {} };
+for (const x of ['pointerdown', 'keydown']) addEventListener(x, () => { if (pref.sonido) despertar(); }, true);
+function sonar() {
+  if (!audio || audio.state !== 'running') return;
+  [[880, 0], [1175, .16]].forEach(([f, d]) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d;
+    o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.25, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .32); });
+}
+const puedeNotificar = () => 'Notification' in window && Notification.permission === 'granted';
+function notificar(t, cuerpo, tag, alTocar) {
+  const n = new Notification(t, { body: cuerpo, tag, renotify: true, silent: pref.sonido }); // el sonido lo pone la página
+  n.onclick = () => { window.focus(); alTocar?.(); n.close(); };
+}
+let vAviso = 0;
+function avisar(de, texto) { // varios mensajes juntos suenan una vez
+  if (pref.sonido && Date.now() - vAviso > 1500) { vAviso = Date.now(); sonar(); }
+  if (pref.notifica && puedeNotificar() && !document.hasFocus()) try { notificar('Mensaje de ' + de, texto, 'aprs-' + de, () => ir('chat-' + encodeURIComponent(de))); } catch {}
+}
+async function pedirAvisos() {
+  const no = t => { toast(t); pref.notifica = false; guardar(); pintar(); };
+  if (!('Notification' in window)) return no('Este navegador no muestra notificaciones');
+  if (await Notification.requestPermission() !== 'granted') return no('El navegador tiene bloqueadas las notificaciones de este sitio');
+  try { notificar('APRS Web CG', 'Así se verán tus mensajes nuevos.', 'aprs-prueba'); } catch { return no('Este navegador no muestra notificaciones'); } // Chrome en Android
+  pref.notifica = true; guardar(); pintar();
+}
+const contar = () => { const n = new Set(msgs.filter(m => noLeidos(m.call)).map(m => m.call)).size; $('nuevos').hidden = !n; $('nuevos').textContent = n; document.title = (n ? `(${n}) ` : '') + 'APRS Web CG'; };
+addEventListener('focus', () => pintar());
 
 /* ---------- Servicio ---------- */
 // La recepción parte sola. El seguimiento (transmitir, recibir en tu indicativo y dar ACK) solo con el botón, como en APRSdroid.
@@ -199,7 +231,7 @@ const noLeidos = c => msgs.filter(m => m.tipo === M.ENTRA && m.call === c && m.t
 
 /* ---------- Pantallas ---------- */
 const V = {
-  hub: { t: 'Hub', html: () => orden().slice(0, 300).map(e => filaEst(e)).join('') || `<p class="vacio">${enlace?.radio ? (sigue ? 'Escuchando. Aquí aparecerán las estaciones que reciba tu radio.' : 'Pulsa Iniciar el seguimiento para conectar tu radio.') : enlace && !listo ? 'Cargando estaciones…' : 'No hay estaciones en este período. Prueba con un radio mayor en Preferencias.'}</p>`, pie: botones },
+  hub: { t: 'Hub', html: () => orden().slice(0, 300).map(e => filaEst(e)).join('') || `<p class="vacio">${enlace?.radio ? (sigue ? 'Escuchando. Aquí aparecerán las estaciones que reciba tu radio.' : 'Pulsa Iniciar el seguimiento para conectar tu radio.') : enlace && !listo ? 'Cargando estaciones…' : 'No hay estaciones en este período. Revisa el radio y el filtro en Preferencias.'}</p>`, pie: botones },
   registro: { t: 'Registro', html: () => posts.slice().sort((a, b) => b.ts - a.ts).slice(0, 300).map(filaPost).join('') || '<p class="vacio">Todavía no has recibido ni enviado ningún paquete.</p>', pie: botones },
   mensajes: { t: 'Mensajes', html() {
     const u = new Map(); msgs.slice().sort((a, b) => a.ts - b.ts).forEach(m => u.set(m.call, m));
@@ -253,8 +285,7 @@ function dibujar() {
   c.innerHTML = v.html(vista.a); $('pie').innerHTML = v.pie(vista.a);
   if (vista.n === 'chat' && abajo) c.scrollTop = 1e6;
   if (k) [...document.querySelectorAll('[data-k]')].find(e => e.dataset.k === k)?.focus({ preventScroll: true });
-  const n = new Set(msgs.filter(m => noLeidos(m.call)).map(m => m.call)).size; $('nuevos').hidden = !n; $('nuevos').textContent = n;
-  estado(); dibujarMapa();
+  contar(); estado(); dibujarMapa();
 }
 function estado() { const e = $('estado');
   if (!DEMO) { const a = $('aviso'); a.textContent = !puedeTx() ? (RADIO() ? queFalta() : 'Solo recepción. Para transmitir, completa Preferencias.') : falloTx ? 'Sin transmisión: ' + falloTx : sigue && conGps() ? falloGps : ''; a.hidden = !a.textContent; }
@@ -335,7 +366,7 @@ $('menu').onclick = () => lista('Opciones', [
   ['Exportar logs', () => { const t = posts.map(p => new Date(p.ts).toISOString() + '\t' + p.texto).join('\n'); dialogo('Exportar logs', `<div class="t"><textarea id="exp" rows="10" readonly aria-label="Registro">${esc(t)}</textarea></div>`, [['Cerrar'], ['Copiar', () => { navigator.clipboard?.writeText(t).then(() => toast('Copiado'), () => { $('exp')?.select(); toast('Selecciona y copia el texto'); }); return false; }]]); }],
   ['Limpiar el registro', () => dialogo('Limpiar el registro', '<p class="t">Se borran los paquetes guardados en esta sesión.</p>', [['Cancelar'], ['Limpiar', () => { posts = []; pintar(); }]])],
   ['Preferencias', () => ir('preferencias')], ['Acerca de', acerca]]);
-function acerca() { dialogo('Acerca de APRS Web CG', `<div class="t"><p>Cliente APRS para la web, basado en <a href="https://aprsdroid.org" target="_blank" rel="noopener">APRSdroid</a>. Es una versión modificada y no oficial.</p><p>Versión 5.3. <a href="https://github.com/sergiozxp/aprs-web-cg" target="_blank" rel="noopener">Código fuente en GitHub</a>.</p><p>APRSdroid: Copyright © 2009-2025 Georg Lukas (DO1GL).</p><p>Software libre bajo la <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL v2</a> o posterior, sin ninguna garantía.</p><p>APRS® es marca registrada de Bob Bruninga (WB4APR). Mapa © OpenStreetMap. Contorno de Natural Earth.</p><p>Solo para radioaficionados con licencia.</p></div>`); }
+function acerca() { dialogo('Acerca de APRS Web CG', `<div class="t"><p>Cliente APRS para la web, basado en <a href="https://aprsdroid.org" target="_blank" rel="noopener">APRSdroid</a>. Es una versión modificada y no oficial.</p><p>Versión 6.0. <a href="https://github.com/sergiozxp/aprs-web-cg" target="_blank" rel="noopener">Código fuente en GitHub</a>.</p><p>APRSdroid: Copyright © 2009-2025 Georg Lukas (DO1GL).</p><p>Software libre bajo la <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL v2</a> o posterior, sin ninguna garantía.</p><p>APRS® es marca registrada de Bob Bruninga (WB4APR). Mapa © OpenStreetMap. Contorno de Natural Earth.</p><p>Solo para radioaficionados con licencia.</p></div>`); }
 
 /* ---------- Preferencias ---------- */
 const si = (re, msg) => v => re.test(v) ? '' : msg, rango = (a, b, msg) => v => v !== '' && +v >= a && +v <= b ? '' : msg;
@@ -350,8 +381,9 @@ const PREFS = {
   proto: { t: 'Protocolo de conexión', o: [['aprsis', 'Internet (APRS-IS)'], ['kiss', 'Radio, TNC (KISS)']] },
   baudios: { t: 'Velocidad del puerto', o: ['1200', '4800', '9600', '19200', '38400', '57600', '115200'].map(x => [x, x + ' baudios']) },
   servidor: { t: 'Servidor', off: 'Colector de aprs.charlygolf.com, conectado a soam.aprs2.net' },
-  radio: { t: 'Radio de estaciones cercanas', u: ' km', num: 1, v: rango(1, 1000, 'Entre 1 y 1000 km.') },
-  filtro: { t: 'Filtro de paquetes', off: 'Por ahora se filtra solo por el radio de cercanía' },
+  radio: { t: 'Radio de estaciones cercanas', u: ' km', num: 1, d: 'Con 0 recibes solo lo que pide el filtro', v: v => +v === 0 && v !== '' ? (APRS.filtroSuma(pref.filtro) ? '' : 'Para usar 0, primero escribe un filtro que sume estaciones.') : rango(1, 1000, 'Entre 0 y 1000 km.')(v) },
+  filtro: { t: 'Filtro de paquetes', d: 'Vacío: todo lo cercano', max: 200, pista: 'p/CE/CA -t/w', v: v => APRS.filtro(v) || (+pref.radio === 0 && !APRS.filtroSuma(v) ? 'Con radio 0 necesitas un filtro que sume estaciones.' : ''),
+    ayuda: '<p>Se suma a las estaciones cercanas. Con un guion delante, excluye. Sepáralos con espacios.</p><table class="ay"><tr><td>-t/w</td><td>sin estaciones de clima</td></tr><tr><td>-p/XQ2OP</td><td>sin las que empiezan así</td></tr><tr><td>b/CE2ABC*</td><td>ese indicativo, con cualquier SSID</td></tr><tr><td>p/CE/CA/XQ</td><td>indicativos que empiezan así</td></tr><tr><td>r/-33.4/-70.6/50</td><td>50 km alrededor de un punto</td></tr><tr><td>t/m</td><td>todos los mensajes</td></tr></table><p><small>Alcance: lo que recibe aprs.charlygolf.com. Tus paquetes y mensajes llegan siempre. <a href="https://www.aprs-is.net/javAPRSFilter.aspx" target="_blank" rel="noopener">Referencia en inglés</a></small></p>' },
   ruta: { t: 'Ruta de digipeaters', d: 'Vacía para no pedir repetición', mayus: 1, v: si(/^$|^[A-Z0-9]{1,6}(-\d{1,2})?(,[A-Z0-9]{1,6}(-\d{1,2})?){0,2}$/, 'Hasta 3 saltos, por ejemplo WIDE1-1,WIDE2-1.') },
   registroCon: { t: 'Registro de conexiones', d: 'Estado detallado en el registro', si: 1 },
   fuente: { t: 'Fuente de localización', o: [['manual', 'Posición manual'], ['periodica', 'GPS periódico'], ['smart', 'GPS con SmartBeaconing™']] },
@@ -366,10 +398,11 @@ const PREFS = {
   sbTiempoGiro: { t: 'Tiempo mínimo entre giros', u: ' s', num: 1, v: rango(15, 600, 'Entre 15 y 600 segundos.') }, sbGiroMin: { t: 'Ángulo mínimo de giro', u: '°', num: 1, v: rango(5, 90, 'Entre 5 y 90 grados.') }, sbPendiente: { t: 'Pendiente de giro', num: 1, v: rango(1, 1000, 'Entre 1 y 1000.') },
   lat: { t: 'Latitud', num: 1, v: rango(-90, 90, 'Entre -90 y 90.') }, lon: { t: 'Longitud', num: 1, v: rango(-180, 180, 'Entre -180 y 180.') },
   
-  edad: { t: 'Mostrar el último…', o: EDADES }, objetos: { t: 'Objetos APRS', d: 'Mostrar en el Hub y el mapa', si: 1 }
+  edad: { t: 'Mostrar el último…', o: EDADES }, objetos: { t: 'Objetos APRS', d: 'Mostrar en el Hub y el mapa', si: 1 },
+  sonido: { t: 'Sonido', d: 'Al llegar un mensaje', si: 1 }, notifica: { t: 'Notificación', d: 'Si estás en otra ventana o pestaña', si: 1 }
 };
 for (const k in PREFS) PREFS[k].k = k;
-const GRUPOS = [['Radioaficionado', ['indicativo', 'clave']], ['Configuración APRS', ['ssid', 'simbolo', 'comentario', 'frecuencia']], ['Conexión de APRS', ['proto', '_puerto', 'baudios', 'ruta', 'servidor', 'radio', 'filtro', 'registroCon']], ['Reportes de posición', ['fuente', 'auto', 'intervalo', 'distancia', 'lat', 'lon', '_mapa', '_gps', 'envVel', 'envAlt', 'ambiguedad', 'pantalla']], ['SmartBeaconing™', ['sbRapida', 'sbRitmoRapido', 'sbLenta', 'sbRitmoLento', 'sbTiempoGiro', 'sbGiroMin', 'sbPendiente']], ['Pantalla', ['edad', 'objetos']]];
+const GRUPOS = [['Radioaficionado', ['indicativo', 'clave']], ['Configuración APRS', ['ssid', 'simbolo', 'comentario', 'frecuencia']], ['Conexión de APRS', ['proto', '_puerto', 'baudios', 'ruta', 'servidor', 'radio', 'filtro', 'registroCon']], ['Reportes de posición', ['fuente', 'auto', 'intervalo', 'distancia', 'lat', 'lon', '_mapa', '_gps', 'envVel', 'envAlt', 'ambiguedad', 'pantalla']], ['SmartBeaconing™', ['sbRapida', 'sbRitmoRapido', 'sbLenta', 'sbRitmoLento', 'sbTiempoGiro', 'sbGiroMin', 'sbPendiente']], ['Mensajes entrantes', ['sonido', 'notifica']], ['Pantalla', ['edad', 'objetos']]];
 const aplica = k => { const f = pref.fuente, m = f === 'manual';
   if (['_puerto', 'baudios', 'ruta'].includes(k)) return RADIO();
   if (['clave', 'servidor', 'radio', 'filtro'].includes(k)) return !RADIO();
@@ -387,20 +420,21 @@ function prefs() {
 }
 function poner(k, v) {
   if (k === 'clave') { guardarClave(v); reconectar(); return pintar(); }
+  if (k === 'notifica' && v) return pedirAvisos();
   if (k === 'indicativo' && v !== pref.indicativo) guardarClave('');
   if (['proto', 'baudios'].includes(k) && sigue) detener();
   if (k === 'lat' || k === 'lon') pref.posOk = true;
   if (k === 'fuente') { gps = null; marcaGps?.remove(); marcaGps = null; }
-  pref[k] = v; guardar(); if (k === 'fuente' && sigue) { ultima = null; gpsInicio(); }
-  if (k === 'pantalla') v ? pantallaActiva() : bloqueo?.release(); if (k === 'ssid' || k === 'indicativo') ocupado(); if (['indicativo', 'ssid', 'radio', 'lat', 'lon', 'edad', 'proto'].includes(k)) reconectar(); pintar(); }
+  pref[k] = v; guardar(); if (k === 'sonido' && v) { despertar(); setTimeout(sonar, 80); } if (k === 'fuente' && sigue) { ultima = null; gpsInicio(); }
+  if (k === 'pantalla') v ? pantallaActiva() : bloqueo?.release(); if (k === 'ssid' || k === 'indicativo') ocupado(); if (['indicativo', 'ssid', 'radio', 'filtro', 'lat', 'lon', 'edad', 'proto'].includes(k)) reconectar(); pintar(); }
 function reconectar() { if (['lat', 'lon'].some(k => pref[k] !== centro[k])) { centro = { lat: pref.lat, lon: pref.lon }; mapaL.setView([+pref.lat, +pref.lon]); } falloTx = ''; if (DEMO || !enlace) return; if (RADIO() && enlace.radio) { if (sigue && !pref.indicativo) detener(); return; } enlace.cerrar(); listo = false; est.clear(); posts = []; recibir(); if (sigue) { const u = ultima, g = gps; if (puedeTx()) { iniciar(); ultima = u; gps = g; } else { sigue = false; gpsFin(); } } }
 let centro = { lat: pref.lat, lon: pref.lon };
 function editar(p) {
   if (p.off) return dialogo(p.t, `<p class="t">${p.off}.</p>`);
   if (p.sim) return elegirSimbolo();
   if (p.o) return lista(p.t, p.o.map(o => [(o[0] === pref[p.k] ? '● ' : '○ ') + esc(o[1]), () => poner(p.k, o[0])]));
-  dialogo(p.t, `<div class="t"><input id="val" aria-label="${esc(p.t)}" type="${p.pass ? 'password' : 'text'}" value="${p.pass || ((p.k === 'lat' || p.k === 'lon') && !definida()) ? '' : esc(pref[p.k])}" ${p.max ? `maxlength="${p.max}"` : ''} ${p.mayus ? 'autocapitalize="characters"' : ''} autocomplete="off"><p id="err">${esc(p.d || '')}</p></div>`, [['Cancelar'], ['Aceptar', () => {
-    let v = $('val').value.trim(); if (p.mayus) v = v.toUpperCase(); if (p.num || p.k === 'frecuencia') v = v.replace(',', '.');
+  dialogo(p.t, `<div class="t"><input id="val" aria-label="${esc(p.t)}" type="${p.pass ? 'password' : 'text'}" value="${p.pass || ((p.k === 'lat' || p.k === 'lon') && !definida()) ? '' : esc(pref[p.k])}" ${p.max ? `maxlength="${p.max}"` : ''} ${p.mayus ? 'autocapitalize="characters"' : ''} ${p.pista ? `placeholder="Ejemplo: ${p.pista}" spellcheck="false" autocapitalize="off"` : ''} autocomplete="off"><p id="err">${esc(p.d || '')}</p>${p.ayuda || ''}</div>`, [['Cancelar'], ['Aceptar', () => {
+    let v = $('val').value.trim(); if (p.mayus) v = v.toUpperCase(); if (p.k === 'filtro') v = v.replace(/\s+/g, ' '); if (p.num || p.k === 'frecuencia') v = v.replace(',', '.');
     const e = p.v ? p.v(v) : ''; if (e) { $('err').textContent = e; $('err').style.color = '#ffb0b0'; return false; } poner(p.k, v); }]]);
   $('val').select();
 }

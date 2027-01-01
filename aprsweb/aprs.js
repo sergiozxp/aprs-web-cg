@@ -88,6 +88,15 @@ const APRS = {
     const y = Math.atan2(Math.sin((d - b) * r) * Math.cos(c * r), Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r));
     return [12742 * Math.asin(Math.sqrt(x)), (y / r + 360) % 360];
   },
+  // Filtro de APRS-IS. Devuelve '' si está bien escrito, o qué parte no se entiende. La misma sintaxis que hub_api.py
+  filtro(v) {
+    const t = v.split(/\s+/).filter(Boolean), n = '-?\\d{1,3}(\\.\\d{1,6})?', c = '[A-Z0-9-]{1,9}\\*?';
+    const F = { r: `${n}/${n}/\\d{1,5}`, a: `${n}/${n}/${n}/${n}`, m: '\\d{1,5}', p: '[A-Z0-9-]{1,9}(/[A-Z0-9-]{1,9})*', t: '[POIMQSTUNW]+', o: '[^/\\s]{1,9}(/[^/\\s]{1,9})*' };
+    if (v.length > 200 || t.length > 12) return 'Hasta 12 filtros y 200 caracteres.';
+    const malo = t.find(x => { const [, k, r] = /^-?([a-z])\/(.+)$/i.exec(x) || [], f = k && (F[k.toLowerCase()] || ('bdegu'.includes(k.toLowerCase()) && `${c}(/${c})*`)); return !f || !new RegExp(`^(${f})$`, 'i').test(r); });
+    return malo ? `No se entiende «${malo}».` : '';
+  },
+  filtroSuma: v => v.split(/\s+/).some(x => x && x[0] !== '-'),
   // MessageService.scala: 30 s que se duplican, máximo 32 min, 7 intentos
   INTENTOS: 7, espera: n => 30000 * 2 ** Math.min(n - 1, 6)
 };

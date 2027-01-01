@@ -24,6 +24,10 @@ assert.deepEqual([0, 1, 2, 3, 4].map(APRS.espera).slice(1), [30000, 60000, 12000
 // Ida y vuelta de posición, también con precisión reducida
 for (const [amb, d] of [[0, 1e-4], [1, 1e-3], [2, 1e-2]]) { const p = APRS.leer(APRS.posicion('A1B', '', -29.958667, -71.229667, '/-', 'x', amb)); cerca(p.lat, -29.958667, d); cerca(p.lon, -71.229667, d); }
 
+// Filtro de paquetes: lo mismo que acepta y rechaza hub_api.py
+for (const x of ['', '-t/w', 'p/CE/CA -t/wm', 'b/ce2xx*', 'r/-33.4/-70.6/50', 'a/45/-10/35/5', 'm/5', 'o/146.610', 'd/CE2DIG', 'e/X', 'u/APMI*', 'g/CE3YY*']) assert.equal(APRS.filtro(x), '', x);
+for (const x of ['x/1', 'p/', 'hola', '-', 'r/1/2', 't/z', "b/A'B", 'p/CE '.repeat(13), 'b/' + 'A/'.repeat(120)]) assert.notEqual(APRS.filtro(x), '', x);
+
 // AX.25 y KISS en trozos, con ruido y bytes de escape
 const L = ['XQ2CG-1>APZWCG,WIDE1-1,WIDE2-1:=2957.52S/07113.78W-APRS Web CG', 'XQ2CG>APZWCG::XQ2CG-7  :Hola ñandú{12', 'CE2ABC-15>APRS,CE2XYZ-3*,WIDE2-1::XQ2CG-1  :ack12'], v = [];
 const k = new LectorKiss(l => v.push(l)); k.bytes([1, 2, 3]);

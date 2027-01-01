@@ -16,6 +16,8 @@ Lee una base SQLite que otro programa llena desde APRS-IS. Requiere Python 3.9 o
 - `station_current` y `position_history`: las mismas columnas, con `packet_id` en vez de `id`. La primera guarda una fila por estación; la segunda necesita un índice por `(source, received_at)`.
 - `received_at` es texto con el formato `2026-12-31T18:36:33+00:00`.
 
+`filtro` acepta la sintaxis de APRS-IS, pero solo alcanza lo que recibe ese colector.
+
 El colector no está incluido. Ajusta `User=` y `APRS_DB` en `aprs-hub.service`, y agrega `nginx-hub.conf`.
 
 ## 3. Transmisión (`hub_tx.py`)
