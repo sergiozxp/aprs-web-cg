@@ -1,5 +1,8 @@
 # Cambios
 
+## 5.2 (2026-12-31)
+- La ventana «Enviar un mensaje a…» indica dónde se escribe el texto, y el cursor queda listo en ese campo.
+
 ## 5.1 (2026-12-31)
 - El comentario de las estaciones Mic-E ya no muestra el código del equipo, como el `_3` del FT5D.
 - Enlace al código fuente en "Acerca de".
